@@ -967,10 +967,22 @@ class PhotoFragment : ViewPagerFragment() {
 
     private fun applyProperColorMode(resource: Drawable?) {
         if (mIsFragmentVisible && activity != null) {
-            ColorModeHelper.setColorModeForImage(
-                activity = requireActivity(),
-                bitmap = (resource as? BitmapDrawable)?.bitmap ?: resource?.toBitmapOrNull()
-            )
+            val bitmap = (resource as? BitmapDrawable)?.bitmap ?: resource?.toBitmapOrNull()
+
+            // Special handling for JXL files: JXL format supports wide color gamut by default
+            // and many JXL files use Display-P3 or other wide gamut color spaces.
+            // If the bitmap's color space is not properly set by the decoder, we need to
+            // assume it might be wide gamut and set the window color mode accordingly.
+            if (mMedium.path.endsWith(".jxl", ignoreCase = true) && bitmap != null) {
+                // For JXL files, always enable wide color gamut mode to prevent color shifts
+                // This fixes the yellow/warm tint issue when Display-P3 images are displayed as sRGB
+                ColorModeHelper.setColorModeForJxl(requireActivity(), bitmap)
+            } else {
+                ColorModeHelper.setColorModeForImage(
+                    activity = requireActivity(),
+                    bitmap = bitmap
+                )
+            }
         }
     }
 
